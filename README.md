@@ -7,7 +7,7 @@ A question-answering app over PDF documents using Retrieval-Augmented Generation
 | Notebook | What it shows |
 |---|---|
 | `01_rag_plain_python.ipynb` | The full pipeline written step by step, with no framework |
-| `02_rag_langchain.ipynb` | The same pipeline using LangChain, a retriever → prompt → LLM chain, and page-number citations |
+| `02_rag_langchain.ipynb` | The same pipeline using LangChain (text splitter, Chroma retriever, and a retriever → prompt → LLM chain) |
 
 ## How it works
 
@@ -19,10 +19,16 @@ A question-answering app over PDF documents using Retrieval-Augmented Generation
 
 **Query (every question)**
 1. Embed the question with the same model
-2. Retrieve the top-k most similar chunks by cosine similarity
+2. Retrieve the top-k most similar chunks
 3. Put the chunks and the question into a prompt that says "answer only from the context"
 4. The LLM generates a grounded answer
-5. (LangChain version) Print the source page numbers
+
+## Settings used
+
+| Version | Chunking | Chunk size | Overlap | Top-k |
+|---|---|---|---|---|
+| Plain Python | Simple character splitter | 400 | 50 | 3 |
+| LangChain | `RecursiveCharacterTextSplitter` | 500 | 75 | 3 |
 
 ## Tech stack
 
@@ -40,12 +46,12 @@ The notebooks use an OpenAI model name that may change over time. If you get a "
 ## What I learned
 
 - **Grounding works:** with an "answer only from the context" system prompt, the bot replies "I don't know based on the document" to questions the PDF doesn't cover, which reduces hallucination.
-- **Chunk size matters:** small chunks (300 characters) retrieved precise passages but sometimes cut off the context needed for a full answer. Large chunks (2000 characters) gave more context but pulled in unrelated text, which made retrieval less focused. 800 characters with 150 overlap worked best on my document.
-- **Top-k matters:** with k=1 the bot sometimes missed information spread across several passages. With k=8 it had more context but included more irrelevant text, and the prompt got longer and costlier. k=4 was a good balance.
-- **Plain vs LangChain:** LangChain's text splitter, retriever, and chain made the code shorter, but writing the plain version first helped me understand what each step does.
+- **Chunk size matters:** very small chunks gave precise passages but sometimes lacked the context needed for a full answer. Very large chunks gave more context but mixed unrelated text, which made retrieval less focused. A moderate size worked best on my document.
+- **Top-k matters:** a very low k sometimes missed information spread across several passages. A high k added irrelevant text and made the prompt longer and costlier. k=3 was a good balance.
+- **Chunking strategy matters too:** the two versions used different splitters, and retrieval quality differed on my document even with the same embedding model.
+- **Plain vs LangChain:** writing the plain version first helped me understand each step, which made the LangChain version easier to debug.
 
 ## Limitations and next steps
 
 - Add hybrid search (keyword + vector) and reranking to improve retrieval
 - Measure quality with retrieval metrics (recall@k) and checks that answers are grounded in the retrieved text
-- Handle scanned PDFs with OCR
